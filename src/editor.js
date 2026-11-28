@@ -1,20 +1,25 @@
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { HighlightStyle, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { Compartment, EditorSelection, EditorState } from '@codemirror/state';
-import { EditorView, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view';
+import { Decoration, EditorView, highlightActiveLineGutter, keymap, lineNumbers, MatchDecorator, ViewPlugin } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { gdscript } from './gdscript.js';
 
-const indentWidth = 4;
+// Indent like the document's first indented line, since Godot rejects files that switch between tabs and spaces.
+const detectedIndentUnit = indentUnit.compute(['doc'], ({ doc }) => {
+  for (const line of doc.iterLines()) {
+    const indent = line.match(/^[ \t]+(?=\S)/)?.[0];
+    if (indent) return /^ {1,8}$/.test(indent) ? indent : '\t';
+  }
+  return '\t';
+});
 
-function normalizePastedIndentation(text) {
-  // Expand leading tabs to tab stops, leaving tabs within the line untouched.
-  return text.replace(/^[ \t]*\t[ \t]*/gm, indent => {
-    let column = 0;
-    for (const char of indent) column += char === '\t' ? indentWidth - column % indentWidth : 1;
-    return ' '.repeat(column);
-  });
-}
+// Like highlightWhitespace, but only marks tabs.
+const tabMatcher = new MatchDecorator({ regexp: /\t/g, decoration: Decoration.mark({ class: 'cm-highlightTab' }) });
+const highlightTabs = ViewPlugin.define(view => ({
+  decorations: tabMatcher.createDeco(view),
+  update(update) { this.decorations = tabMatcher.updateDeco(update, this.decorations); },
+}), { decorations: plugin => plugin.decorations });
 
 const highlightStyle = HighlightStyle.define([
   { tag: tags.keyword, color: 'var(--syntax-keyword)' },
@@ -33,8 +38,8 @@ export function mountEditor({ parent, source, onRun }) {
     doc: source,
     extensions: [
       EditorView.contentAttributes.of({ 'aria-label': 'GDScript source' }),
-      EditorState.tabSize.of(indentWidth), indentUnit.of(' '.repeat(indentWidth)), gdscript,
-      EditorView.clipboardInputFilter.of(normalizePastedIndentation),
+      EditorState.tabSize.of(4), detectedIndentUnit, gdscript,
+      highlightTabs,
       lineNumbers(),
       history(),
       indentOnInput(),

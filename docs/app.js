@@ -5,7 +5,7 @@ import { decodeSnippet, encodeSnippet } from './share.js';
 const example = `extends Node
 
 func _ready() -> void:
-    print("Hello, world!")
+\tprint("Hello, world!")
 `;
 
 const $ = id => document.getElementById(id);

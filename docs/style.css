@@ -19,6 +19,7 @@
   --syntax-comment: var(--muted);
   --syntax-type: light-dark(#815200, #f1ce8f);
   --syntax-function: light-dark(#145e57, #91ded0);
+  --tab-mark: light-dark(#c5cddb, #3b4961);
   --mono: ui-monospace, Menlo, Consolas, monospace;
   --inset: .625rem;
   --border: 1px solid var(--line);
@@ -80,6 +81,9 @@ button:disabled { opacity: .55; cursor: default; }
   min-inline-size: calc(2ch + 2 * var(--inset));
   min-inline-size: round(up, calc(2ch + 2 * var(--inset)), 1px);
 }
+/* Mark tabs with a faint arrow at their start, positioned out of flow so it doesn't affect tab width. */
+#editor .cm-highlightTab { position: relative; background: none; }
+#editor .cm-highlightTab::before { content: '→'; position: absolute; inset-inline-start: 0; color: var(--tab-mark); }
 #editor .cm-activeLineGutter { background: transparent; }
 #editor .cm-focused .cm-activeLineGutter { background: var(--active-line); }
 

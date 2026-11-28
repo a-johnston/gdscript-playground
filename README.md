@@ -9,7 +9,7 @@ python3 -m http.server --directory docs
 
 For GitHub Pages, publish the branch's `/docs` folder under Settings -> Pages.
 
-Shared snippets have a 64k size limit to prevent zip-bombs. Infinite loops will hang the tab and require the tab to be closed and reopened. The codemirror editor uses spaces and expands leading tab characters. Ctrl/Cmd + S saves the current snippet as a gdscript file, Ctrl/Cmd + Enter runs the current snippet.
+Shared snippets have a 64k size limit to prevent zip-bombs. Infinite loops will hang the tab and require the tab to be closed and reopened. Ctrl/Cmd + S saves the current snippet as a gdscript file, Ctrl/Cmd + Enter runs the current snippet.
 
 ## Refresh vendored assets
 
