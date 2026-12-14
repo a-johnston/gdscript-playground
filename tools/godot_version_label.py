@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-import html
 import re
 import sys
 from pathlib import Path
@@ -14,20 +13,14 @@ def get_godot_version_label(source: Path) -> str:
     version = f"{parts['MAJOR']}.{parts['MINOR']}"
     if parts["PATCH"] != "0":
         version += f".{parts['PATCH']}"
-    return html.escape(f"Godot v{version} {status[1]}")
+    return f"Godot v{version} {status[1]}"
 
 
 def main() -> None:
-    if len(sys.argv) != 3:
-        print("Usage: update_godot_version.py source index")
+    if len(sys.argv) != 2:
+        print("Usage: godot_version_label.py source", file=sys.stderr)
         sys.exit(len(set(sys.argv) & {"-h", "--help"}) == 0)
-    source, index = map(Path, sys.argv[1:])
-    label = get_godot_version_label(source)
-    index_str = index.read_text(encoding="utf-8")
-    updated, count = re.subn(r'(?<=<span id="godot-version">)[^<]*(?=</span>)', label, index_str)
-    if count != 1:
-        sys.exit(f"Expected one Godot version label in {index}, found {count}")
-    index.write_text(updated, encoding="utf-8")
+    print(get_godot_version_label(Path(sys.argv[1])))
 
 
 if __name__ == "__main__":

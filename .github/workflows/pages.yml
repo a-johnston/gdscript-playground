@@ -1,0 +1,84 @@
+name: Build and deploy to Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  GODOT_REF: 4.8-stable
+  EMSCRIPTEN_VERSION: 7.0.5
+  SCONS_VERSION: 4.11.1
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+
+      # The Godot build only changes with the inputs in this key. The cache is
+      # evicted after 7 days unused, so a quiet repo rebuilds on its next push.
+      - name: Restore Godot build
+        id: godot
+        uses: actions/cache/restore@v6
+        with:
+          path: build/godot
+          key: godot-${{ env.GODOT_REF }}-emscripten-${{ env.EMSCRIPTEN_VERSION }}-${{ hashFiles('min_web_build.py', 'tools/build_godot.sh', 'tools/godot_version_label.py') }}
+      - if: steps.godot.outputs.cache-hit != 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: godotengine/godot
+          ref: ${{ env.GODOT_REF }}
+          path: build/godot-source
+          persist-credentials: false
+      - if: steps.godot.outputs.cache-hit != 'true'
+        uses: emscripten-core/setup-emsdk@v16
+        with:
+          version: ${{ env.EMSCRIPTEN_VERSION }}
+          no-cache: true
+      - if: steps.godot.outputs.cache-hit != 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: 3.x
+      - name: Build Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          python -m pip install scons==${{ env.SCONS_VERSION }}
+          command -v brotli >/dev/null || { sudo apt-get update && sudo apt-get install -y brotli; }
+          tools/build_godot.sh build/godot-source
+      - if: steps.godot.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: build/godot
+          key: ${{ steps.godot.outputs.cache-primary-key }}
+
+      - run: npm run build
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          name: ${{ env.PAGES_ARTIFACT }}
+          path: dist
+      - uses: actions/deploy-pages@v5
+        id: deploy
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}

@@ -4,7 +4,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
-    "build:assets": "node tools/build-assets.mjs"
+    "build": "node tools/build.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.1",

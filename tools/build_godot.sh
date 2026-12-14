@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 if [ "$#" -ne 1 ]; then
-    printf 'Usage: %s path-to-godot-clone\n' "$0" >&2
+    printf 'Usage: %s path-to-godot-source\n' "$0" >&2
     exit 2
 fi
 repo=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
@@ -27,11 +27,15 @@ if ! grep -aFq "$commit" "$godot_src/$stem.wasm"; then
     exit 1
 fi
 
-assets=$repo/docs/assets
-mkdir -p "$assets"
-cp "$godot_src/$stem.js" "$assets/godot.js"
-brotli -q 9 -c "$godot_src/$stem.wasm" > "$assets/godot.wasm.br"
-gzip -n -9 -c "$godot_src/$stem.wasm" > "$assets/godot.wasm.gz"
-cp "$godot_src/LICENSE.txt" "$assets/godot.LICENSE.txt"
-cp "$godot_src/COPYRIGHT.txt" "$assets/godot.COPYRIGHT.txt"
-python3 "$repo/tools/update_godot_version.py" "$godot_src" "$repo/docs/index.html"
+# Stage the files, then swap them in, so a failed step never leaves a mix of builds.
+out=$repo/build/godot
+rm -rf "$out.tmp"
+mkdir -p "$out.tmp"
+cp "$godot_src/$stem.js" "$out.tmp/godot.js"
+brotli -q 9 -c "$godot_src/$stem.wasm" > "$out.tmp/godot.wasm.br"
+gzip -n -9 -c "$godot_src/$stem.wasm" > "$out.tmp/godot.wasm.gz"
+cp "$godot_src/LICENSE.txt" "$out.tmp/godot.LICENSE.txt"
+cp "$godot_src/COPYRIGHT.txt" "$out.tmp/godot.COPYRIGHT.txt"
+python3 "$repo/tools/godot_version_label.py" "$godot_src" > "$out.tmp/version.txt"
+rm -rf "$out"
+mv "$out.tmp" "$out"
