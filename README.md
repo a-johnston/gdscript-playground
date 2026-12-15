@@ -11,11 +11,9 @@ Requires `npm`, `scons`, `emscripten`, `python3`, `git`, `brotli`, and `gzip`, p
 ```sh
 npm ci
 tools/build_godot.sh /path/to/godot  # Only needed again when godot or min_web_build.py changes
-npm run build
+npm run build  # Bundles the editor and builds dist/
 python3 -m http.server --directory dist
 ```
-
-`tools/build_godot.sh` builds godot using the options in `min_web_build.py` and a custom suffix to avoid clobbering normal godot builds, and writes it to `build/godot/`. `npm run build` bundles the editor and assembles the site in `dist/`.
 
 The runner pck needs to be repacked with a Godot 4.8 binary if its source is modified:
 
@@ -25,7 +23,7 @@ godot --headless --script tools/pack_runner.gd -- runner docs/assets/runner.pck
 
 ## Deploy
 
-For GitHub Pages, set the Build and Deployment source to GitHub Actions under Settings -> Pages. The Pages workflow builds and deploys the site when `main` is pushed. It builds godot at `GODOT_REF` with Emscripten `EMSCRIPTEN_VERSION`, so updating godot only takes a change to those values. The godot build is cached, but the cache is evicted after 7 days without use, so the first push after a quiet week rebuilds it.
+For GitHub Pages, set the Build and Deployment source to GitHub Actions under Settings -> Pages. The Pages workflow builds and deploys the site when `main` is pushed. It builds godot at `GODOT_REF` with Emscripten `EMSCRIPTEN_VERSION`.
 
 ## License
 
